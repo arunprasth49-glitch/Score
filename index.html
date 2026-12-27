@@ -9,7 +9,7 @@
 main{max-width:640px;margin:auto;padding:14px}h1{font-size:1.4rem;margin:6px 0 12px}
 button{font:inherit;padding:10px 14px;border:0;border-radius:8px;background:#1d4ed8;color:#fff;margin:0 6px 8px 0}
 article{background:var(--card);border-radius:10px;padding:14px;margin-top:10px;border-left:6px solid #1d4ed8}
-article.aus{border-left-color:#d4a200}p{margin:4px 0;color:var(--mute)}.s{font-size:1.2rem;color:var(--ink);font-weight:600}
+a{color:inherit;display:inline-block;padding:8px 0;font-weight:600}article.aus{border-left-color:#d4a200}p{margin:4px 0;color:var(--mute)}.s{font-size:1.2rem;color:var(--ink);font-weight:600}
 </style></head><body><main>
 <h1>India, Australia and New Zealand men’s scores</h1>
 <div id="f"><button data-f="">All</button><button data-f="t20">T20</button><button data-f="odi">ODI</button><button data-f="test">Test</button></div>
@@ -41,6 +41,7 @@ function draw(){
     <p>${m.ms==='live'?'<strong>Live now</strong>':m.ms==='result'?'Finished':'Coming up'}, ${esc(String(m.matchType||'').toUpperCase())}</p>
     <b>${esc(m.series)}</b>
     <p class="s">${esc(m.t1)} ${esc(m.t1s)}</p><p class="s">${esc(m.t2)} ${esc(m.t2s)}</p>
+    <p><a href="https://www.google.com/search?q=${encodeURIComponent(m.t1+' vs '+m.t2+' '+m.series+' scorecard')}" target="_blank" rel="noopener">See batting and bowling scorecard</a></p>
     <p>${esc(m.status)}</p><p>${m.dateTimeGMT?esc(new Date(m.dateTimeGMT+'Z').toLocaleString()):''}</p></article>`).join('')||(mine.length?'<p>No match in this format now.</p>':'');
 }
 $('f').onclick=e=>{if(e.target.dataset.f===undefined)return;fmt=e.target.dataset.f;draw()};
