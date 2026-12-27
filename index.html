@@ -9,12 +9,12 @@
 main{max-width:640px;margin:auto;padding:14px}h1{font-size:1.4rem;margin:6px 0 12px}
 button{font:inherit;padding:10px 14px;border:0;border-radius:8px;background:#1d4ed8;color:#fff;margin:0 6px 8px 0}
 article{background:var(--card);border-radius:10px;padding:14px;margin-top:10px;border-left:6px solid #1d4ed8}
-a{color:inherit;display:inline-block;padding:8px 0;font-weight:600}article.aus{border-left-color:#d4a200}p{margin:4px 0;color:var(--mute)}.s{font-size:1.2rem;color:var(--ink);font-weight:600}
+a{color:inherit;display:inline-block;padding:8px 0;font-weight:600}table{width:100%;border-collapse:collapse;background:var(--card);font-size:.9rem}td,th{padding:6px 4px;border-bottom:1px solid #8884;text-align:right}td:first-child,th:first-child{text-align:left}td small{display:block;color:var(--mute)}article.aus{border-left-color:#d4a200}p{margin:4px 0;color:var(--mute)}.s{font-size:1.2rem;color:var(--ink);font-weight:600}
 </style></head><body><main>
 <h1>India, Australia and New Zealand men’s scores</h1>
 <div id="f"><button data-f="">All</button><button data-f="t20">T20</button><button data-f="odi">ODI</button><button data-f="test">Test</button></div>
 <button id="r">Refresh scores</button><button id="k">Change API key</button>
-<p id="msg" role="status"></p><div id="list"></div>
+<p id="msg" role="status"></p><div id="list"></div><div id="card"></div>
 </main><script>
 const $=id=>document.getElementById(id);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
@@ -41,11 +41,26 @@ function draw(){
     <p>${m.ms==='live'?'<strong>Live now</strong>':m.ms==='result'?'Finished':'Coming up'}, ${esc(String(m.matchType||'').toUpperCase())}</p>
     <b>${esc(m.series)}</b>
     <p class="s">${esc(m.t1)} ${esc(m.t1s)}</p><p class="s">${esc(m.t2)} ${esc(m.t2s)}</p>
-    <p><a href="https://www.google.com/search?q=${encodeURIComponent(m.t1+' vs '+m.t2+' '+m.series+' scorecard')}" target="_blank" rel="noopener">See batting and bowling scorecard</a></p>
+    <button data-id="${esc(m.id)}">See scorecard</button>
     <p>${esc(m.status)}</p><p>${m.dateTimeGMT?esc(new Date(m.dateTimeGMT+'Z').toLocaleString()):''}</p></article>`).join('')||(mine.length?'<p>No match in this format now.</p>':'');
 }
 $('f').onclick=e=>{if(e.target.dataset.f===undefined)return;fmt=e.target.dataset.f;draw()};
-$('r').onclick=load;
+const table=(head,rows)=>`<table><tr>${head.map(h=>`<th>${h}</th>`).join('')}</tr>${rows.join('')}</table>`;
+function back(){$('card').innerHTML='';$('list').hidden=false}
+async function openCard(id){
+  const m=mine.find(x=>x.id===id),top=`<button id="back">Back to matches</button><h1>${esc(m.t1)} vs ${esc(m.t2)}</h1><p>${esc(m.status)}</p>`;
+  $('list').hidden=true;$('card').innerHTML=top+'<p>Loading scorecard…</p>';scrollTo(0,0);
+  try{
+    const j=await(await fetch('https://api.cricapi.com/v1/match_scorecard?'+new URLSearchParams({apikey:key,id}))).json();
+    if(j.status!=='success')throw new Error(j.reason||'Try again later.');
+    $('card').innerHTML=top+((j.data.scorecard||[]).map(i=>`<h3>${esc(i.inning)}</h3>`+
+      table(['Batter','R','B','4s','6s','SR'],(i.batting||[]).map(b=>`<tr><td>${esc(b.batsman?.name)}<small>${esc(b['dismissal-text']||b.dismissal||'not out')}</small></td><td><b>${esc(b.r)}</b></td><td>${esc(b.b)}</td><td>${esc(b['4s'])}</td><td>${esc(b['6s'])}</td><td>${esc(b.sr)}</td></tr>`))+
+      table(['Bowler','O','M','R','W','Econ'],(i.bowling||[]).map(b=>`<tr><td>${esc(b.bowler?.name)}</td><td>${esc(b.o)}</td><td>${esc(b.m)}</td><td>${esc(b.r)}</td><td><b>${esc(b.w)}</b></td><td>${esc(b.eco)}</td></tr>`))).join('')||'<p>No scorecard yet for this match.</p>');
+  }catch(e){$('card').innerHTML=top+'<p>Scorecard not available. '+esc(e.message)+'</p>'}
+}
+$('list').onclick=e=>{if(e.target.dataset.id)openCard(e.target.dataset.id)};
+$('card').onclick=e=>{if(e.target.id==='back')back()};
+$('r').onclick=()=>{back();load()};
 $('k').onclick=()=>{const v=prompt('Paste your CricketData.org API key',key);if(!v)return;key=v.trim();try{localStorage.setItem('cricKey',key)}catch(e){}load()};
 setInterval(()=>{if(!document.hidden)load()},300000);
 load();
