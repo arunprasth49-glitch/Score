@@ -24,14 +24,12 @@ async function load(){
   if(!key){$('msg').textContent='Tap “Change API key” and paste your key.';return}
   if(busy)return;busy=true;$('msg').textContent='Loading…';
   try{
-    let all=[];
-    for(const offset of [0,25]){
-      const j=await(await fetch('https://api.cricapi.com/v1/currentMatches?'+new URLSearchParams({apikey:key,offset}))).json();
-      if(j.status!=='success')throw new Error(j.reason||'Check your key and daily limit.');
-      all=all.concat(j.data||[]);
-      if((j.data||[]).length<25)break;
-    }
-    mine=all.filter(m=>(m.teams||[]).some(t=>['India','Australia','New Zealand'].includes(t)));
+    const j=await(await fetch('https://api.cricapi.com/v1/cricScore?'+new URLSearchParams({apikey:key}))).json();
+    if(j.status!=='success')throw new Error(j.reason||'Check your key and daily limit.');
+    const team=t=>String(t||'').replace(/\s*\[.*\]/,'').trim();
+    const order={live:0,result:1,fixture:2};
+    mine=(j.data||[]).filter(m=>[m.t1,m.t2].some(t=>['India','Australia','New Zealand'].includes(team(t))))
+      .sort((x,y)=>order[x.ms]-order[y.ms]||(x.ms==='result'?-1:1)*String(x.dateTimeGMT).localeCompare(String(y.dateTimeGMT)));
     draw();
     $('msg').textContent=mine.length?'Updated '+new Date().toLocaleTimeString():'No India, Australia or New Zealand men’s match in the current list.';
   }catch(e){$('msg').textContent=e.message}
@@ -39,9 +37,11 @@ async function load(){
 }
 function draw(){
   const shown=mine.filter(m=>!fmt||m.matchType===fmt);
-  $('list').innerHTML=shown.map(m=>`<article class="${m.teams.includes('India')?'':'aus'}"><b>${esc(m.name)}</b>
-      ${(m.score||[]).map(s=>`<p class="s">${esc(s.inning)}: ${esc(s.r)}/${esc(s.w)} (${esc(s.o)} ov)</p>`).join('')}
-      <p>${esc(m.status)}</p></article>`).join('')||(mine.length?'<p>No match in this format now.</p>':'');
+  $('list').innerHTML=shown.map(m=>`<article class="${String(m.t1+m.t2).includes('India [')?'':'aus'}">
+    <p>${m.ms==='live'?'<strong>Live now</strong>':m.ms==='result'?'Finished':'Coming up'}, ${esc(String(m.matchType||'').toUpperCase())}</p>
+    <b>${esc(m.series)}</b>
+    <p class="s">${esc(m.t1)} ${esc(m.t1s)}</p><p class="s">${esc(m.t2)} ${esc(m.t2s)}</p>
+    <p>${esc(m.status)}</p><p>${m.dateTimeGMT?esc(new Date(m.dateTimeGMT+'Z').toLocaleString()):''}</p></article>`).join('')||(mine.length?'<p>No match in this format now.</p>':'');
 }
 $('f').onclick=e=>{if(e.target.dataset.f===undefined)return;fmt=e.target.dataset.f;draw()};
 $('r').onclick=load;
